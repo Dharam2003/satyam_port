@@ -1,14 +1,15 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
-from typing import List
+from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime
+from bson import ObjectId
 
 
 ROOT_DIR = Path(__file__).parent
@@ -20,37 +21,122 @@ client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="Data Analyst Portfolio API", version="1.0.0")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Custom ObjectId handler
+class PyObjectId(ObjectId):
+    @classmethod
+    def __get_validators__(cls):
+        yield cls.validate
 
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    @classmethod
+    def validate(cls, v):
+        if not ObjectId.is_valid(v):
+            raise ValueError("Invalid ObjectId")
+        return ObjectId(v)
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+    @classmethod
+    def __modify_schema__(cls, field_schema):
+        field_schema.update(type="string")
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+# Pydantic Models
+class PersonalInfo(BaseModel):
+    name: str
+    title: str
+    email: EmailStr
+    phone: str
+    location: str
+    linkedin: str
+    github: str
+    summary: str
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+    updated_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
+class SkillCategory(BaseModel):
+    category: str
+    skills: List[str]
+    order: int = 1
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
+class Experience(BaseModel):
+    title: str
+    company: str
+    period: str
+    responsibilities: List[str]
+    order: int = 1
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+
+class Education(BaseModel):
+    degree: str
+    field: str
+    institution: str
+    period: str
+    order: int = 1
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+
+class ProjectDetails(BaseModel):
+    duration: str
+    team_size: str
+    technologies: List[str]
+    key_insights: List[str]
+
+class Project(BaseModel):
+    id: str  # URL slug
+    title: str
+    subtitle: str
+    tags: List[str]
+    summary: str
+    problem: str
+    solution: str
+    impact: str
+    demo_link: str
+    github_link: str
+    case_study_link: str
+    images: List[str]
+    details: ProjectDetails
+    featured: bool = False
+    order: int = 1
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+    updated_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+
+class BlogPost(BaseModel):
+    id: str  # URL slug
+    title: str
+    excerpt: str
+    content: str
+    date: datetime
+    read_time: str
+    tags: List[str]
+    image: str
+    published: bool = True
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+    updated_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+
+class Testimonial(BaseModel):
+    name: str
+    role: str
+    content: str
+    avatar: str
+    order: int = 1
+    active: bool = True
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+
+class ContactMessage(BaseModel):
+    name: str
+    email: EmailStr
+    subject: str
+    message: str
+    status: str = "unread"
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+
+class ContactMessageCreate(BaseModel):
+    name: str
+    email: EmailStr
+    subject: str
+    message: str
 
 # Include the router in the main app
 app.include_router(api_router)
