@@ -342,7 +342,15 @@ metadata:
 
 test_plan:
   current_focus:
-    - "All backend API endpoints tested successfully"
+    - "Navigation Component"
+    - "Homepage Component"
+    - "Projects Page Component"
+    - "Project Detail Component"
+    - "Blog Page Component"
+    - "Contact Page Component"
+    - "Footer Component"
+    - "API Integration"
+    - "Responsive Design"
   stuck_tasks: []
   test_all: true
   test_priority: "high_first"
