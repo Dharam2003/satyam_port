@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, BarChart3, Database, Brain, TrendingUp, Award, MapPin, Mail, Phone, Linkedin, Github, ExternalLink } from "lucide-react";
-import { personalInfo, skills, experience, education, certifications, projects, testimonials } from "../mock.js";
+import { apiService } from "../services/api.js";
 
 const HomePage = () => {
   const [currentText, setCurrentText] = useState(0);
+  const [personalInfo, setPersonalInfo] = useState(null);
+  const [skills, setSkills] = useState({});
+  const [experience, setExperience] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   const heroTexts = ["insights", "decisions", "action", "growth"];
 
   useEffect(() => {
@@ -12,6 +20,40 @@ const HomePage = () => {
       setCurrentText((prev) => (prev + 1) % heroTexts.length);
     }, 2000);
     return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [
+          personalData,
+          skillsData,
+          experienceData,
+          projectsData,
+          testimonialsData
+        ] = await Promise.all([
+          apiService.getPersonalInfo(),
+          apiService.getSkills(),
+          apiService.getExperience(),
+          apiService.getFeaturedProjects(),
+          apiService.getTestimonials()
+        ]);
+
+        setPersonalInfo(personalData);
+        setSkills(skillsData);
+        setExperience(experienceData);
+        setProjects(projectsData);
+        setTestimonials(testimonialsData);
+      } catch (err) {
+        setError(err.message);
+        console.error('Error fetching homepage data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
   }, []);
 
   const skillIcons = {
@@ -23,6 +65,33 @@ const HomePage = () => {
     "Other": <ChevronRight className="w-6 h-6" />
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-[#38FF62] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-[#232323]/70 font-mono text-sm uppercase tracking-wider">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">Error loading data: {error}</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="bg-[#38FF62] text-[#232323] px-6 py-2 font-mono text-sm uppercase tracking-wider"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative">
       {/* Hero Section */}
@@ -30,7 +99,7 @@ const HomePage = () => {
         <div className="max-w-7xl mx-auto text-center">
           <div className="mb-8">
             <h1 className="text-6xl md:text-8xl lg:text-9xl font-normal text-[#232323] leading-none uppercase tracking-tight mb-6">
-              Hi, I'm {personalInfo.name.split(' ')[0]}
+              Hi, I'm {personalInfo?.name?.split(' ')[0] || 'Satyam'}
             </h1>
             <div className="flex flex-col md:flex-row items-center justify-center gap-4 text-2xl md:text-4xl lg:text-5xl font-normal text-[#232323] leading-tight">
               <span>I turn data into</span>
@@ -44,7 +113,7 @@ const HomePage = () => {
           </div>
           
           <p className="text-lg md:text-xl text-[#232323]/70 max-w-3xl mx-auto mb-12 leading-relaxed">
-            {personalInfo.summary}
+            {personalInfo?.summary || "Loading summary..."}
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
@@ -61,20 +130,22 @@ const HomePage = () => {
           </div>
           
           {/* Contact Info */}
-          <div className="flex flex-wrap items-center justify-center gap-6 mt-12 text-sm text-[#232323]/70 font-mono uppercase tracking-wider">
-            <div className="flex items-center gap-2">
-              <MapPin size={16} />
-              {personalInfo.location}
+          {personalInfo && (
+            <div className="flex flex-wrap items-center justify-center gap-6 mt-12 text-sm text-[#232323]/70 font-mono uppercase tracking-wider">
+              <div className="flex items-center gap-2">
+                <MapPin size={16} />
+                {personalInfo.location}
+              </div>
+              <div className="flex items-center gap-2">
+                <Mail size={16} />
+                {personalInfo.email}
+              </div>
+              <div className="flex items-center gap-2">
+                <Phone size={16} />
+                {personalInfo.phone}
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Mail size={16} />
-              {personalInfo.email}
-            </div>
-            <div className="flex items-center gap-2">
-              <Phone size={16} />
-              {personalInfo.phone}
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -91,26 +162,30 @@ const HomePage = () => {
           <div className="grid lg:grid-cols-2 gap-16">
             <div>
               <p className="text-lg text-[#232323] leading-relaxed mb-8">
-                {personalInfo.summary}
+                {personalInfo?.summary || "Loading summary..."}
               </p>
               
               <div className="flex gap-4">
-                <a 
-                  href={personalInfo.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-3 border border-[#232323] hover:bg-[#232323] hover:text-white transition-all"
-                >
-                  <Linkedin size={20} />
-                </a>
-                <a 
-                  href={personalInfo.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="p-3 border border-[#232323] hover:bg-[#232323] hover:text-white transition-all"
-                >
-                  <Github size={20} />
-                </a>
+                {personalInfo?.linkedin && (
+                  <a 
+                    href={personalInfo.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 border border-[#232323] hover:bg-[#232323] hover:text-white transition-all"
+                  >
+                    <Linkedin size={20} />
+                  </a>
+                )}
+                {personalInfo?.github && (
+                  <a 
+                    href={personalInfo.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3 border border-[#232323] hover:bg-[#232323] hover:text-white transition-all"
+                  >
+                    <Github size={20} />
+                  </a>
+                )}
               </div>
             </div>
             

@@ -1,17 +1,57 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Github, FileText, Clock, Users, Target, TrendingUp, ChevronRight } from "lucide-react";
-import { projects } from "../mock.js";
+import { apiService } from "../services/api.js";
 
 const ProjectDetail = () => {
   const { projectId } = useParams();
-  const project = projects.find(p => p.id === projectId);
-  
-  if (!project) {
+  const [project, setProject] = useState(null);
+  const [otherProjects, setOtherProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchProjectData = async () => {
+      try {
+        setLoading(true);
+        const [projectData, allProjects] = await Promise.all([
+          apiService.getProject(projectId),
+          apiService.getProjects()
+        ]);
+        
+        setProject(projectData);
+        // Filter out current project from other projects
+        setOtherProjects(allProjects.filter(p => p.id !== projectId));
+      } catch (err) {
+        setError(err.message);
+        console.error('Error fetching project data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (projectId) {
+      fetchProjectData();
+    }
+  }, [projectId]);
+
+  if (loading) {
+    return (
+      <div className="pt-20 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-[#38FF62] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-[#232323]/70 font-mono text-sm uppercase tracking-wider">Loading project...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !project) {
     return (
       <div className="pt-20 min-h-screen flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-4xl font-normal text-[#232323] mb-4">Project Not Found</h1>
+          <p className="text-[#232323]/70 mb-6">{error || "The requested project could not be found."}</p>
           <Link to="/projects" className="text-[#38FF62] hover:text-[#2AE052] font-mono text-sm uppercase tracking-wider">
             Back to Projects
           </Link>
@@ -65,7 +105,7 @@ const ProjectDetail = () => {
               {/* Action Buttons */}
               <div className="flex flex-wrap gap-4">
                 <a
-                  href={project.demoLink}
+                  href={project.demo_link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="bg-[#38FF62] hover:bg-[#2AE052] text-[#232323] px-6 py-3 font-mono text-sm uppercase tracking-wider transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
@@ -75,7 +115,7 @@ const ProjectDetail = () => {
                 </a>
                 
                 <a
-                  href={project.githubLink}
+                  href={project.github_link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="border border-[#232323] hover:bg-[#232323] hover:text-white px-6 py-3 font-mono text-sm uppercase tracking-wider transition-all flex items-center gap-2"
@@ -85,7 +125,7 @@ const ProjectDetail = () => {
                 </a>
                 
                 <a
-                  href={project.caseStudyLink}
+                  href={project.case_study_link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="border border-[#232323] hover:bg-[#232323] hover:text-white px-6 py-3 font-mono text-sm uppercase tracking-wider transition-all flex items-center gap-2"
@@ -122,7 +162,7 @@ const ProjectDetail = () => {
             <div className="text-center">
               <Users className="w-8 h-8 mx-auto mb-3 text-[#38FF62]" />
               <p className="font-mono text-xs uppercase tracking-wider text-[#232323]/70 mb-1">Team Size</p>
-              <p className="text-lg font-semibold text-[#232323]">{project.details.teamSize}</p>
+              <p className="text-lg font-semibold text-[#232323]">{project.details.team_size}</p>
             </div>
             
             <div className="text-center">
@@ -183,7 +223,7 @@ const ProjectDetail = () => {
               
               <h3 className="text-2xl font-normal text-[#232323] uppercase mb-6">Key Insights</h3>
               <div className="space-y-4">
-                {project.details.keyInsights.map((insight, index) => (
+                {project.details.key_insights.map((insight, index) => (
                   <div key={index} className="flex items-start gap-3">
                     <ChevronRight className="w-5 h-5 text-[#38FF62] mt-1 flex-shrink-0" />
                     <p className="text-[#232323] leading-relaxed">{insight}</p>
@@ -232,7 +272,7 @@ const ProjectDetail = () => {
           </div>
           
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {projects.filter(p => p.id !== project.id).slice(0, 3).map((otherProject) => (
+            {otherProjects.slice(0, 3).map((otherProject) => (
               <Link
                 key={otherProject.id}
                 to={`/projects/${otherProject.id}`}

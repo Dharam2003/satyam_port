@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Mail, Phone, MapPin, Linkedin, Github, Send, CheckCircle } from "lucide-react";
-import { personalInfo } from "../mock.js";
+import { apiService } from "../services/api.js";
 
 const ContactPage = () => {
+  const [personalInfo, setPersonalInfo] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -10,6 +11,24 @@ const ContactPage = () => {
     message: ''
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchPersonalInfo = async () => {
+      try {
+        const data = await apiService.getPersonalInfo();
+        setPersonalInfo(data);
+      } catch (err) {
+        console.error('Error fetching personal info:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPersonalInfo();
+  }, []);
 
   const handleChange = (e) => {
     setFormData({
@@ -18,23 +37,43 @@ const ContactPage = () => {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Mock form submission
-    console.log('Form submitted:', formData);
-    setIsSubmitted(true);
-    
-    // Reset form after 3 seconds
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setFormData({
-        name: '',
-        email: '',
-        subject: '',
-        message: ''
-      });
-    }, 3000);
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      await apiService.submitContactForm(formData);
+      setIsSubmitted(true);
+      
+      // Reset form after 3 seconds
+      setTimeout(() => {
+        setIsSubmitted(false);
+        setFormData({
+          name: '',
+          email: '',
+          subject: '',
+          message: ''
+        });
+      }, 3000);
+    } catch (err) {
+      setSubmitError(err.message || 'Failed to send message. Please try again.');
+      console.error('Error submitting contact form:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="pt-20 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-[#38FF62] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-[#232323]/70 font-mono text-sm uppercase tracking-wider">Loading contact info...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pt-20">
@@ -64,68 +103,74 @@ const ContactPage = () => {
                 Let's Connect
               </h2>
               
-              <div className="space-y-8 mb-12">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#38FF62] flex items-center justify-center">
-                    <Mail className="w-6 h-6 text-[#232323]" />
+              {personalInfo && (
+                <div className="space-y-8 mb-12">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-[#38FF62] flex items-center justify-center">
+                      <Mail className="w-6 h-6 text-[#232323]" />
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs uppercase tracking-wider text-[#232323]/70 mb-1">Email</p>
+                      <a 
+                        href={`mailto:${personalInfo.email}`}
+                        className="text-lg text-[#232323] hover:text-[#38FF62] transition-colors"
+                      >
+                        {personalInfo.email}
+                      </a>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-mono text-xs uppercase tracking-wider text-[#232323]/70 mb-1">Email</p>
-                    <a 
-                      href={`mailto:${personalInfo.email}`}
-                      className="text-lg text-[#232323] hover:text-[#38FF62] transition-colors"
-                    >
-                      {personalInfo.email}
-                    </a>
+                  
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-[#38FF62] flex items-center justify-center">
+                      <Phone className="w-6 h-6 text-[#232323]" />
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs uppercase tracking-wider text-[#232323]/70 mb-1">Phone</p>
+                      <a 
+                        href={`tel:${personalInfo.phone}`}
+                        className="text-lg text-[#232323] hover:text-[#38FF62] transition-colors"
+                      >
+                        {personalInfo.phone}
+                      </a>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 bg-[#38FF62] flex items-center justify-center">
+                      <MapPin className="w-6 h-6 text-[#232323]" />
+                    </div>
+                    <div>
+                      <p className="font-mono text-xs uppercase tracking-wider text-[#232323]/70 mb-1">Location</p>
+                      <p className="text-lg text-[#232323]">{personalInfo.location}</p>
+                    </div>
                   </div>
                 </div>
-                
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#38FF62] flex items-center justify-center">
-                    <Phone className="w-6 h-6 text-[#232323]" />
-                  </div>
-                  <div>
-                    <p className="font-mono text-xs uppercase tracking-wider text-[#232323]/70 mb-1">Phone</p>
-                    <a 
-                      href={`tel:${personalInfo.phone}`}
-                      className="text-lg text-[#232323] hover:text-[#38FF62] transition-colors"
-                    >
-                      {personalInfo.phone}
-                    </a>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[#38FF62] flex items-center justify-center">
-                    <MapPin className="w-6 h-6 text-[#232323]" />
-                  </div>
-                  <div>
-                    <p className="font-mono text-xs uppercase tracking-wider text-[#232323]/70 mb-1">Location</p>
-                    <p className="text-lg text-[#232323]">{personalInfo.location}</p>
-                  </div>
-                </div>
-              </div>
+              )}
               
               {/* Social Links */}
               <div>
                 <p className="font-mono text-sm uppercase tracking-wider text-[#232323]/70 mb-6">Find Me Online</p>
                 <div className="flex gap-4">
-                  <a 
-                    href={personalInfo.linkedin}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-12 h-12 border border-[#232323] flex items-center justify-center hover:bg-[#232323] hover:text-white transition-all"
-                  >
-                    <Linkedin size={20} />
-                  </a>
-                  <a 
-                    href={personalInfo.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-12 h-12 border border-[#232323] flex items-center justify-center hover:bg-[#232323] hover:text-white transition-all"
-                  >
-                    <Github size={20} />
-                  </a>
+                  {personalInfo?.linkedin && (
+                    <a 
+                      href={personalInfo.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-12 h-12 border border-[#232323] flex items-center justify-center hover:bg-[#232323] hover:text-white transition-all"
+                    >
+                      <Linkedin size={20} />
+                    </a>
+                  )}
+                  {personalInfo?.github && (
+                    <a 
+                      href={personalInfo.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-12 h-12 border border-[#232323] flex items-center justify-center hover:bg-[#232323] hover:text-white transition-all"
+                    >
+                      <Github size={20} />
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -155,7 +200,8 @@ const ContactPage = () => {
                         value={formData.name}
                         onChange={handleChange}
                         required
-                        className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323]"
+                        disabled={isSubmitting}
+                        className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323] disabled:bg-gray-100"
                         placeholder="Your full name"
                       />
                     </div>
@@ -170,7 +216,8 @@ const ContactPage = () => {
                         value={formData.email}
                         onChange={handleChange}
                         required
-                        className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323]"
+                        disabled={isSubmitting}
+                        className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323] disabled:bg-gray-100"
                         placeholder="your.email@example.com"
                       />
                     </div>
@@ -186,7 +233,8 @@ const ContactPage = () => {
                       value={formData.subject}
                       onChange={handleChange}
                       required
-                      className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323]"
+                      disabled={isSubmitting}
+                      className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323] disabled:bg-gray-100"
                       placeholder="What's this about?"
                     />
                   </div>
@@ -200,18 +248,35 @@ const ContactPage = () => {
                       value={formData.message}
                       onChange={handleChange}
                       required
+                      disabled={isSubmitting}
                       rows={6}
-                      className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323] resize-vertical"
+                      className="w-full p-3 border border-[#232323]/20 focus:border-[#38FF62] focus:outline-none transition-colors text-[#232323] resize-vertical disabled:bg-gray-100"
                       placeholder="Tell me about your project or how I can help..."
                     />
                   </div>
                   
+                  {submitError && (
+                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm">
+                      {submitError}
+                    </div>
+                  )}
+                  
                   <button
                     type="submit"
-                    className="w-full bg-[#38FF62] hover:bg-[#2AE052] text-[#232323] py-4 font-mono text-sm uppercase tracking-wider transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2"
+                    disabled={isSubmitting}
+                    className="w-full bg-[#38FF62] hover:bg-[#2AE052] disabled:bg-gray-400 text-[#232323] py-4 font-mono text-sm uppercase tracking-wider transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-2 disabled:hover:scale-100"
                   >
-                    <Send size={16} />
-                    Send Message
+                    {isSubmitting ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-[#232323] border-t-transparent rounded-full animate-spin"></div>
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Send size={16} />
+                        Send Message
+                      </>
+                    )}
                   </button>
                 </form>
               )}
@@ -231,22 +296,26 @@ const ContactPage = () => {
             I'm here to help transform your data into actionable business intelligence.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-center">
-            <a 
-              href={`mailto:${personalInfo.email}`}
-              className="bg-[#38FF62] hover:bg-[#2AE052] text-[#232323] px-8 py-4 font-mono text-sm uppercase tracking-wider transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
-            >
-              <Mail size={16} />
-              Email Me
-            </a>
-            <a 
-              href={personalInfo.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="border border-[#232323] hover:bg-[#232323] hover:text-white px-8 py-4 font-mono text-sm uppercase tracking-wider transition-all flex items-center gap-2"
-            >
-              <Linkedin size={16} />
-              Connect on LinkedIn
-            </a>
+            {personalInfo && (
+              <>
+                <a 
+                  href={`mailto:${personalInfo.email}`}
+                  className="bg-[#38FF62] hover:bg-[#2AE052] text-[#232323] px-8 py-4 font-mono text-sm uppercase tracking-wider transition-all hover:scale-105 active:scale-95 flex items-center gap-2"
+                >
+                  <Mail size={16} />
+                  Email Me
+                </a>
+                <a 
+                  href={personalInfo.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border border-[#232323] hover:bg-[#232323] hover:text-white px-8 py-4 font-mono text-sm uppercase tracking-wider transition-all flex items-center gap-2"
+                >
+                  <Linkedin size={16} />
+                  Connect on LinkedIn
+                </a>
+              </>
+            )}
           </div>
         </div>
       </section>

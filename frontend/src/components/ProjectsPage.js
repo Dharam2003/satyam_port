@@ -1,18 +1,97 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, Github, FileText, Filter } from "lucide-react";
-import { projects } from "../mock.js";
+import { apiService } from "../services/api.js";
 
 const ProjectsPage = () => {
   const [selectedFilter, setSelectedFilter] = useState("All");
-  
-  // Get all unique tags
-  const allTags = [...new Set(projects.flatMap(project => project.tags))];
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [allTags, setAllTags] = useState([]);
+
+  useEffect(() => {
+    const fetchProjects = async () => {
+      try {
+        setLoading(true);
+        const projectsData = await apiService.getProjects();
+        setProjects(projectsData);
+        
+        // Extract unique tags
+        const tags = [...new Set(projectsData.flatMap(project => project.tags))];
+        setAllTags(tags);
+      } catch (err) {
+        setError(err.message);
+        console.error('Error fetching projects:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProjects();
+  }, []);
+
+  useEffect(() => {
+    const fetchFilteredProjects = async () => {
+      try {
+        setLoading(true);
+        const projectsData = await apiService.getProjects(selectedFilter);
+        setProjects(projectsData);
+      } catch (err) {
+        setError(err.message);
+        console.error('Error fetching filtered projects:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (selectedFilter !== "All") {
+      fetchFilteredProjects();
+    } else {
+      // Fetch all projects when "All" is selected
+      const fetchAllProjects = async () => {
+        try {
+          setLoading(true);
+          const projectsData = await apiService.getProjects();
+          setProjects(projectsData);
+        } catch (err) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchAllProjects();
+    }
+  }, [selectedFilter]);
+
   const filters = ["All", ...allTags];
-  
-  const filteredProjects = selectedFilter === "All" 
-    ? projects 
-    : projects.filter(project => project.tags.includes(selectedFilter));
+
+  if (loading) {
+    return (
+      <div className="pt-20 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-[#38FF62] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-[#232323]/70 font-mono text-sm uppercase tracking-wider">Loading projects...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="pt-20 min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 mb-4">Error loading projects: {error}</p>
+          <button 
+            onClick={() => window.location.reload()}
+            className="bg-[#38FF62] text-[#232323] px-6 py-2 font-mono text-sm uppercase tracking-wider"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pt-20">
@@ -56,7 +135,7 @@ const ProjectsPage = () => {
       <section className="pb-24 px-6 lg:px-12">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-8">
-            {filteredProjects.map((project, index) => (
+            {projects.map((project, index) => (
               <div
                 key={project.id}
                 className="group bg-white border border-[#232323]/10 overflow-hidden hover:shadow-lg transition-all hover:-translate-y-1"
@@ -109,7 +188,7 @@ const ProjectsPage = () => {
                     </Link>
                     
                     <a
-                      href={project.demoLink}
+                      href={project.demo_link}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="border border-[#232323] hover:bg-[#232323] hover:text-white px-4 py-2 font-mono text-xs uppercase tracking-wider transition-all flex items-center gap-2"
@@ -119,7 +198,7 @@ const ProjectsPage = () => {
                     </a>
                     
                     <a
-                      href={project.githubLink}
+                      href={project.github_link}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="border border-[#232323] hover:bg-[#232323] hover:text-white px-4 py-2 font-mono text-xs uppercase tracking-wider transition-all flex items-center gap-2"
@@ -129,7 +208,7 @@ const ProjectsPage = () => {
                     </a>
                     
                     <a
-                      href={project.caseStudyLink}
+                      href={project.case_study_link}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="border border-[#232323] hover:bg-[#232323] hover:text-white px-4 py-2 font-mono text-xs uppercase tracking-wider transition-all flex items-center gap-2"
@@ -143,7 +222,7 @@ const ProjectsPage = () => {
             ))}
           </div>
           
-          {filteredProjects.length === 0 && (
+          {projects.length === 0 && !loading && (
             <div className="text-center py-16">
               <p className="text-[#232323]/70 text-lg">No projects found with the selected filter.</p>
               <button
